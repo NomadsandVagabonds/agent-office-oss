@@ -501,7 +501,7 @@ async function visit(office, opt) {
     createHand(env); createHandView(env, camera); createDenizens(env); createResidents(env);
     createExtinguisher(env, camera);                    // (the fire extinguisher, when there is one in the hand: extinguisher.js)
     // the banner an office park puts up about itself, near where a visit lands (banner.js): once the part is built
-    if ((level.depth | 0) === 0) (env.ready || (env.ready = [])).push(() => { try { hangBanner(env); } catch (err) { console.warn('[backrooms] the banner would not hang', err); } });
+    if ((level.depth | 0) === 0 && !level.tutorial) (env.ready || (env.ready = [])).push(() => { try { hangBanner(env); } catch (err) { console.warn('[backrooms] the banner would not hang', err); } });
     env.red = (k) => { redWash = Math.max(redWash, k); };
     env.loot = purse;
     purse?.hang(env);

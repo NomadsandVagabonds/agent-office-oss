@@ -227,26 +227,34 @@ export function prepareTutorial(level, builders) {
   // Room 0: 11:58 PM Upstairs Cubicle + Yielding Painter's-Tape Wall Seam across the north archway
   builders.start = (c) => {
     c.shell();
-    const desk = c.prop('desk', -1.35, 1.4, { rot: 0 });
-    c.prop('crt', -1.35, 1.25, { y: desk.top, solid: false });
-    c.prop('keyboard', -1.35, 1.62, { y: desk.top, solid: false });
-    c.prop('chair', -1.35, 2.35, { o: { color: '#3f7f9a' } });
+    const desk = c.prop('desk', -1.05, 1.85, { rot: 0 });
+    c.prop('crt', -1.05, 1.70, { y: desk.top, solid: false });
+    c.prop('keyboard', -1.05, 2.05, { y: desk.top, solid: false });
+    c.prop('chair', -1.05, 2.68, { o: { color: '#3f7f9a' } });
     c.prop('plant', 2.05, 2.1);
     c.prop('cooler', 2.05, -1.6, { rot: -Math.PI / 2 });
-    // Starter supplies right in front of the player
-    c.leave('torch', -0.75, 1.55, { y: desk.top });
-    c.leave('battery', -1.85, 1.55, { y: desk.top });
+    // Starter supplies framed clearly on the desk in front of the player
+    c.leave('torch', -0.48, 1.98, { y: desk.top });
+    c.leave('battery', -1.52, 1.98, { y: desk.top });
 
-    // False drywall partition covering the north doorway (x = -0.85..0.85, z = -c.D/2 = -2.9) with painter's tape!
+    // False drywall partition covering the north doorway (x = -0.85..0.85, z = -c.D/2 = -2.9) with painter's tape on its front face!
     const zWall = -c.D / 2 + 0.025;
     const partBatch = new Batch();
-    const wallRgb = lin(c.look.wall), trimRgb = lin(c.look.trim);
+    const wallRgb = lin(c.look.wall), trimRgb = lin(c.look.trim), tapeRgb = lin('#4e79b8');
     partBatch.box(-0.85, 0, zWall - 0.04, 0.85, 2.22, zWall + 0.02, wallRgb);
     partBatch.box(-0.85, 0, zWall + 0.02, 0.85, 0.11, zWall + 0.042, trimRgb);
+    // Crisp blue painter's-tape doorway outline adhered directly onto the partition face so it bows & breaks with the wall
+    partBatch.box(-0.49, 0.11, zWall + 0.021, -0.44, 1.98, zWall + 0.026, tapeRgb);
+    partBatch.box(-0.49, 1.93, zWall + 0.021, 0.49, 1.98, zWall + 0.026, tapeRgb);
+    partBatch.box(0.44, 0.11, zWall + 0.021, 0.49, 1.52, zWall + 0.026, tapeRgb);
     const partition = c.dynamic(partBatch, { pivot: [0, 0, zWall] });
 
-    // Painter's tape doorway outline + warm Backrooms glow leaking under skirting
-    const mark = tapeMark(c, 'back', 0, makeRng('tut:seam'), { stir: true });
+    // Fluttering painter's-tape loose ends + floor roll mounted proud of zWall + 0.024
+    const seamSurface = {
+      y: 0,
+      at: (u, off = 0) => ({ x: u, z: zWall + 0.024 + off, n: [0, 0, 1], U: [1, 0, 0] }),
+    };
+    const mark = tapeMark(c, seamSurface, 0, makeRng('tut:seam'), { stir: true });
     const leak = [1.0, 0.94, 0.68], glow = c.shining('tut-seam-glow', c.kit.tex.white(), 1.3, leak);
     glow.quad([-0.44, 0.002, zWall + 0.045], [0.44, 0.002, zWall + 0.045], [0.44, 0.014, zWall + 0.045], [-0.44, 0.014, zWall + 0.045]);
 
@@ -494,7 +502,7 @@ export function attachTutorial(env, stage, camera, hooks) {
   banner.setAttribute('role', 'status');
   banner.setAttribute('aria-live', 'polite');
   banner.style.cssText = [
-    'position:absolute', 'left:50%', 'top:clamp(42px,7.5vmin,68px)', 'transform:translateX(-50%)',
+    'position:absolute', 'left:50%', 'bottom:clamp(84px,14.5vmin,112px)', 'transform:translateX(-50%)',
     'max-width:min(620px,calc(100% - 28px))', 'padding:7px 13px',
     'background:rgba(10,12,10,0.82)', 'border:1px solid rgba(244,241,230,0.55)',
     'color:#f4f1e6', 'font:700 clamp(11px,1.7vmin,14px)/1.35 "Courier New",ui-monospace,monospace',
