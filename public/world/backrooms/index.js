@@ -29,6 +29,8 @@ import { resolvePerk } from '/core/perks.mjs';
 import { BACKROOMS_DEFAULTS, cleanBackroomsSettings } from '/core/backrooms-settings.mjs';
 import { sketch, toWorld, toLocal, DECK, ARCHETYPES } from './gen.js';
 import { planVisit, floorOf, edition, changeVisitDifficulty } from './plan.js';
+import { planTutorialVisit, prepareTutorial, attachTutorial, markOrientationDone } from './tutorial.js';
+import { attachCarbonCamera } from './carbon-copy.js';
 import { SHOT, cameraFor, cameraFrom, slumps } from './lastshot.js';
 import { createKit, gfxOf } from './kit.js';
 import { FLASHLIGHT_POSES, camcorderLampPower } from './flashlight.js';
@@ -131,13 +133,14 @@ async function visit(office, opt) {
   const who = gather(office, opt);
   const seed = opt.seed ?? Date.now();
   const saved = prefs.load();
-  const difficulty = createDifficultyRun(cleanDifficulty(opt.difficulty ?? saved.difficulty), { ranked: !opt.debug && !opt.only && opt.inventory !== false });
+  const difficulty = createDifficultyRun(cleanDifficulty(opt.tutorial ? 'training-wheels' : (opt.difficulty ?? saved.difficulty)), { ranked: !opt.debug && !opt.only && !opt.tutorial && opt.inventory !== false });
   const ask = { difficulty: difficulty.current, name: who.name, projects: who.projects, agents: who.agents.map((a) => a.name), tasks: who.tasks, only: opt.only, onlyDepth: opt.depth | 0, pursuer: opt.pursuer, count: opt.count, depths: opt.depths, themes: opt.themes };
   // what the office says is still to be found down here is hidden in this visit; no office keeping count, nothing hidden
   // (and nothing in a tape that is being played back: what was to be found in that building was found, or was not)
   const left = opt.replay ? null : lootLeft(office);
-  let plan = planVisit(seed, { ...ask, loot: left || undefined });
+  let plan = opt.tutorial ? planTutorialVisit(ask) : planVisit(seed, { ...ask, loot: left || undefined });
   const floor = (i) => {
+    if (plan.tutorial) return plan.level;
     try { return floorOf(plan, i); }
     catch (err) { console.warn('[backrooms] nothing could be hidden this time', err); plan = planVisit(seed, ask); return floorOf(plan, i); }
   };
@@ -342,6 +345,7 @@ async function visit(office, opt) {
     // --- end floor sheen ---
     const f = { level, kit, world: null, player: null, env: null };
     const builders = await buildersFor(level);
+    if (level.tutorial) prepareTutorial(level, builders);
     if (opt.barricades !== false && opt.dev?.barricadeStudy && level === first) {
       const { prepareFurnitureStudy } = await import('./furniture-study.js');
       prepareFurnitureStudy(level, builders);
@@ -548,6 +552,7 @@ async function visit(office, opt) {
     if (f.player) tally.part(f.world);                    // (a part somebody was in is counted as it goes: after this it is gone)
     inventory?.forget(f.env);
     f.env.pursuer?.dispose?.();
+    f.env.tutorialUi?.dispose?.(); f.env.carbonCopy?.dispose?.();
     f.env.denizens?.dispose?.(); f.env.handView?.dispose?.(); f.env.extinguisher?.dispose?.();
     f.world?.scene.removeFromParent();
     f.world?.dispose(); f.kit.dispose();
@@ -581,6 +586,8 @@ async function visit(office, opt) {
     player.on('winded', () => sound.file(new URL('./breath/pant.mp3', import.meta.url).href, { vol: 0.85 }));
     if (f.env.grip) player.on('move', (dx, dz, step) => f.env.grip.step(dx, dz, step));
     for (const fn of f.env.ready || []) fn();
+    if (f.level.tutorial) f.env.tutorialUi = attachTutorial(f.env, stage, camera, { inventory, canAct });
+    if (f.level.tutorial || f.env.carbonSources?.length) attachCarbonCamera(f.env, camera, stage, { inventory, canAct, onNotice: (msg) => f.env.tutorialState?.setNotice?.(msg, 2800) });
     f.world.enter(f.world.roomAt(me.x, me.z) || f.world.rooms[f.level.start.room]);
     f.env.denizens?.sync();                              // (their picture is ready even while the fall holds their behaviour)
     vhs.setScene(root);
@@ -841,7 +848,7 @@ async function visit(office, opt) {
     if (why === 'exit') { run.mascot = plan.mascot !== null; try { run.edition = edition(); } catch { /* the tape does not say */ } }
     // (no card for a visit that was told not to show one, or that was stopped before it had really begun)
     if (opt.scorecard === false || (!gaveUp && why === 'quit' && run.seconds < 2)) { done(null); return; }
-    import('./scorecard.js').then((m) => m.showScorecard({ office, reason: why, kept, run, name: who.name, brand: opt.brand, share: opt.share, also: opt.also, archive: opt.archive, home: opt.home, anew: opt.anew }))
+    import('./scorecard.js').then((m) => m.showScorecard({ office, reason: why, kept, run, name: who.name, brand: opt.tutorial ? { over: why === 'exit' ? 'TRAINING CERTIFIED' : 'TRAINING TAPE', title: 'Orientation', jar: false } : opt.brand, share: opt.tutorial ? undefined : opt.share, also: opt.tutorial ? undefined : opt.also, archive: opt.archive, home: opt.home, anew: opt.tutorial ? { label: 'Enter the Building' } : opt.anew }))
       .then(done, (err) => { console.warn('[backrooms] the card would not come up', err); done(null); });
   }
   function finish(why, how) {
@@ -854,6 +861,7 @@ async function visit(office, opt) {
     // carried is only kept by leaving by the way out: the card and the tapes (loot.js), and the spare battery packs in
     // your pockets, which are what the office pays for (core/game.mjs)
     if (why === 'exit') {
+      if (opt.tutorial) markOrientationDone();
       kept = { ...kept, ...purse?.bank(), batteries: inventory?.count('battery') ?? 0 };
       if (cur && how) opt.onFloorCleared?.(cur.level.theme);
     }

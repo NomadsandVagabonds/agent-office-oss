@@ -654,3 +654,11 @@ kbd { display: inline-block; min-width: 1.6em; text-align: center; font: 700 12p
 .gotout-what { margin: 0 0 8px; font: 400 14px var(--serif); }
 .gotout-btns { margin: 8px 0 2px; }
 .signin.gotout button#sign-it { background: linear-gradient(#ffd83a, #c9a628); border-color: #fff6a8; font-weight: 700; }
+
+.orient-row { margin: 8px auto 2px; display: flex; justify-content: center; }
+.orient-btn { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; font: 700 13px/1.1 Arial, Helvetica, sans-serif; background: #d8d4c8; color: #111; border: 2px outset #ffffff; cursor: pointer; }
+.orient-btn:hover { background: #ece8dc; }
+.orient-btn:active { border-style: inset; }
+.orient-pill { display: inline-block; padding: 2px 6px; font: 700 10px/1.1 var(--mono); letter-spacing: .06em; background: #000080; color: #ffff99; border: 1px inset #4040a0; }
+.orient-btn.is-fresh { background: #fff6c4; border-color: #ffe066 #8a6d1b #8a6d1b #ffe066; box-shadow: 0 2px 0 rgba(0, 0, 0, .28); }
+.orient-btn.is-done .orient-pill { background: #146b3a; color: #eafff0; border-color: #0d4a28; }

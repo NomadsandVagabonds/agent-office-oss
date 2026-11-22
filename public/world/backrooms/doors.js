@@ -46,7 +46,7 @@ export function doorTint(level) { return makeRng(`${level.seed}/doors`).int(0, 3
 export function doorPlan(level) {
   const R = makeRng(`${level.seed}/doors`), tint = R.int(0, 3);          // (the first roll: doorTint() below gives the same)
   const able = level.links.map((link) => ({ link, rooms: doorRooms(level, link) })).filter((k) => k.rooms.length);
-  const n = Math.min(able.length, Math.max(DOORS.least, Math.round(able.length * DOORS.share)));
+  const n = level.tutorial ? able.length : Math.min(able.length, Math.max(DOORS.least, Math.round(able.length * DOORS.share)));
   return R.shuffle(able).slice(0, n).sort((p, q) => p.link.id - q.link.id).map(({ link, rooms }) => {
     const room = rooms.length > 1 ? rooms[makeRng(`${level.seed}/door/${link.id}`).int(0, 1)] : rooms[0];
     return { link: link.id, room, other: link.a === room ? link.b : link.a, w: Math.round((link.to - link.from) * 1000) / 1000, h: link.h, tint };

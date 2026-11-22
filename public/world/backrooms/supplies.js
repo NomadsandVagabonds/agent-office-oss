@@ -71,6 +71,7 @@ export function supplyRooms(level) {
  *          rooms: where it goes, in order of preference (a room with no clear floor passes it to the next)
  */
 export function planSupplies(level, wanted = []) {
+  if (level?.tutorial) return [];
   const R = makeRng(`${level.seed}/supplies/${level.depth ?? 0}`), rooms = supplyRooms(level), out = [];
   if (!rooms.length) return out;
   const d = level.difficulty ? difficultyOf(level.difficulty) : null;
@@ -122,6 +123,7 @@ export function planSupplies(level, wanted = []) {
  * @returns {{id:string, type:'paper', quantity:number, rooms:number[], plenty:true}[]}
  */
 export function plentyOfPaper(level) {
+  if (level?.tutorial) return [];
   const every = SUPPLY.paperRooms;
   if (!(every > 0)) return [];
   const rooms = supplyRooms(level).filter((r) => !r.crawl);

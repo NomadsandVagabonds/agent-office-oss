@@ -160,6 +160,7 @@ async function go() {
   delete window.__backroomsResult;
   over.style.display = 'none';
   const result = await enterBackrooms(office, {
+  tutorial: q.get('tutorial') === '1',
     name: q.get('name') || 'Robin', seed, only: only.length ? only : undefined, count: q.has('count') ? num('count', 7) : undefined,
     depth: q.has('depth') ? num('depth', 0) : undefined, depths: q.has('depths') ? num('depths', 3) : undefined,
     themes: q.get('themes') ? q.get('themes').split(',').filter(Boolean) : undefined,

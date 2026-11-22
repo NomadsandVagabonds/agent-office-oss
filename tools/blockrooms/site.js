@@ -153,6 +153,8 @@ async function run() {
     // for one nobody has had
     const q = new URLSearchParams(location.search);
     let next = asSeed(q.get('tape')) || null;
+    let tutorialNext = q.get('tutorial') === '1';
+    try { if (sessionStorage.getItem('blockrooms:tutorial') === '1') { sessionStorage.removeItem('blockrooms:tutorial'); tutorialNext = true; } } catch { /* ignore */ }
     // (for whoever is checking the site and not playing it: ?debug hands a script the level's own handle, and lets it ask
     // for a shorter building, a part to begin on, a quiet one, particular kinds of floor)
     const whole = (k) => (q.has(k) && Number.isFinite(Number(q.get(k))) ? Math.floor(Number(q.get(k))) : undefined);
@@ -195,6 +197,7 @@ async function run() {
     // a bench run, nor under ?debug unless &launch=1 asks for it (then every time)
     if (!bench && (dev.debug ? q.get('launch') === '1' : launch.shouldAsk())) await launch.firstLaunch({ office, enterBackrooms, logo });
     for (;;) {
+      const tutorial = tutorialNext; tutorialNext = false;
       const seed = next || fresh();
       // a tape this browser has kept is a tape played back (it says PLAY, hides nothing, and is paid nothing: core/runs.mjs);
       // one that came from somebody else is a building like any other, walked for the first time
@@ -206,7 +209,7 @@ async function run() {
       const playerName = account ? visitor.name : (who.name || visitor.name || 'Employee');
       const playerLook = theirs ? resolveLook(`visitor:${seed}`, theirs) : who.customLook ? resolveLook(`visitor:${seed}`, who.look) : resolveLook(`visitor:${seed}`);
       office.walk = { me: { id: visitOwner, name: playerName, look: playerLook } };
-      office.game.report = (_place, report) => archive.report(report, visitId, visitOwner, playerName);
+      office.game.report = (_place, report) => (tutorial ? null : archive.report(report, visitId, visitOwner, playerName));
       const mine = next && !bench ? archive.record(visitOwner).tapes.find((t) => t.seed === seed) : null;
       next = null;
       // (he keeps count of who goes in, and gives the visit a ticket for its building: it is handed back to sign the book.
@@ -222,7 +225,7 @@ async function run() {
         onFloorCleared: doctored ? undefined : theme => archive.clearFloor(theme, visitOwner).catch(console.error),
         look: playerLook, perk: who.perk,
         difficulty: mine ? cleanDifficulty(mine.difficulty, 'training-wheels') : undefined,
-        home: { label: 'Return to homepage' }, anew: { label: 'Go back in' }, where, ...dev,
+        home: { label: 'Return to homepage' }, anew: { label: 'Go back in' }, where, ...dev, ...(tutorial ? { tutorial: true } : {}),
         onGraphicsTest: (handle) => launch.retest({ stage: office.stage, handle, logo }),
         ...(room ? { only: [room] } : {}),
         ...(mine ? { replay: true, pursuer: typeof mine.mascot === 'boolean' ? mine.mascot : undefined } : {}),

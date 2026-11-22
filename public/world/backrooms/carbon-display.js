@@ -11,7 +11,7 @@ const letters={
 };
 export function modeDisplay(kit,unit){
   const b=new Batch(false), ranges=new Map();
-  for(const [word,color] of Object.entries({COPY:'#9df4df',PASTE:'#9df4df',LOCK:'#ffbe54',DONE:'#c1ffac',BATT:'#ff8564'})){
+  for(const [word,color] of Object.entries({COPY:'#9df4df',PASTE:'#9df4df',LOCK:'#ffbe54',DONE:'#c1ffac',BATT:'#ff8564',NOPE:'#ff8564'})){
     const first=b.idx.length, ink=lin(color), width=word.length*6-1;
     for(let i=0;i<word.length;i++)letters[word[i]].forEach((bits,row)=>{
       for(let col=0;col<5;col++)if(bits & (16>>col)){
@@ -28,6 +28,6 @@ export function modeDisplay(kit,unit){
   mesh.rotation.x=-.09;
   return {mesh,show(word){
     if(mesh.userData.word===word)return;
-    mesh.geometry.setDrawRange(...ranges.get(word));mesh.userData.word=word;
+    mesh.geometry.setDrawRange(...(ranges.get(word) || ranges.get('COPY')));mesh.userData.word=word;
   }};
 }

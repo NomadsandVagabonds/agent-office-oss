@@ -54,7 +54,32 @@ function renderHomeAccount() {
   }
   if (saveMessage.textContent !== message) saveMessage.textContent = message;
 }
-onArchive(state => { accountState = state; renderHomeAccount(); });
+const ORIENTATION_KEY = 'blockrooms:orientation';
+const ORIENTATION_SESSION = 'blockrooms:tutorial';
+function syncOrientationUI() {
+  const btn = $('enter-tutorial'), pill = $('orient-pill'), label = $('orient-label');
+  if (!btn || !pill || !label) return;
+  let done = false;
+  try { done = localStorage.getItem(ORIENTATION_KEY) === 'done'; } catch { /* ignore */ }
+  const tapes = archive.record()?.tapes?.length || 0;
+  const freshPlayer = !done && tapes === 0;
+  btn.classList.toggle('is-fresh', freshPlayer);
+  btn.classList.toggle('is-done', done);
+  pill.textContent = done ? 'CERTIFIED' : (freshPlayer ? 'FIRST SHIFT?' : 'TRAINING');
+  label.textContent = done ? 'Replay Orientation' : 'Orientation (3 min)';
+}
+$('enter-tutorial').addEventListener('click', () => {
+  keep();
+  try { sessionStorage.setItem(ORIENTATION_SESSION, '1'); } catch { /* ignore */ }
+  location.href = PLAY;
+});
+$('door').addEventListener('click', () => {
+  try { sessionStorage.removeItem(ORIENTATION_SESSION); } catch { /* ignore */ }
+});
+window.addEventListener('pageshow', () => syncOrientationUI());
+syncOrientationUI();
+
+onArchive(state => { accountState = state; renderHomeAccount(); syncOrientationUI(); });
 const returning = (cloudReturn && result === 'complete') || supabaseReturn;
 startAccounts({ force: returning }).then(() => {
   if (returning && !accountState.user) { notice = retrySignIn; renderHomeAccount(); }
@@ -1039,7 +1064,7 @@ $('open-creator').addEventListener('click', () => openCreator(!studio.open));
 if (location.hash === '#open-creator') openCreator(true);
 $('creator-close').addEventListener('click', () => openCreator(false));
 $('creator-done').addEventListener('click', () => openCreator(false));
-$('creator-enter').addEventListener('click', () => { keep(); location.href = PLAY; });
+$('creator-enter').addEventListener('click', () => { keep(); try { sessionStorage.removeItem(ORIENTATION_SESSION); } catch { /* ignore */ } location.href = PLAY; });
 $('creator').addEventListener('keydown', (e) => { if (e.key === 'Escape') { openCreator(false); $('open-creator').focus(); } });
 $('tab-look').addEventListener('click', () => selectStudioTab('look'));
 $('tab-perks').addEventListener('click', () => selectStudioTab('perks'));
